@@ -1,0 +1,24 @@
+:root{--fondo:#07101f;--panel:#0b1526;--cian:#22d3ee;--verde:#34d399;--azul:#3b82f6;--texto:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:hidden}
+main{max-width:420px;margin:auto;padding:20px 16px 60px}
+h1{font-size:18px;color:var(--cian)} h2{font-size:17px;color:var(--verde);margin:8px 0 0}
+.terminal,.tarjeta{background:var(--panel);border:1px solid var(--azul);border-radius:12px;padding:16px}
+.terminal{min-height:60vh;white-space:pre-wrap}
+.terminal div{margin-bottom:6px}
+.cmd{color:var(--cian)} .ok{color:var(--verde)} .warn{color:#fbbf24} .error{color:#f87171;white-space:pre-wrap}
+.comentario{color:#7c93b5;margin:4px 0 12px} .codigo{color:var(--azul)}
+.tarjeta{margin:18px 0}
+.marco{position:relative;aspect-ratio:4/5;border:1px dashed var(--cian);border-radius:8px;display:grid;place-items:center;color:#7c93b5;overflow:hidden}
+.marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.firma{text-align:right;color:var(--azul)}
+.boton{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--cian),var(--verde));color:#04121f;font:bold 16px ui-monospace,monospace}
+.juego{width:100%;border:1px solid var(--azul);border-radius:12px;touch-action:none;user-select:none;margin-top:8px}
+.aviso{color:var(--verde);min-height:1.6em;text-align:center}
+.corazon{position:fixed;bottom:-40px;font-size:28px;pointer-events:none;animation:sube 2.6s ease-out forwards;opacity:0}
+@keyframes sube{10%{opacity:1}to{transform:translateY(-100vh);opacity:0}}
+/* las fotos se muestran completas, sin recortar */
+.marco:has(img){aspect-ratio:auto;border:0;display:block}
+.marco:has(img) span{display:none}
+.marco:has(img) img{position:static;display:block;height:auto}
+.candado input{width:100%;padding:12px;border:1px solid var(--cian);border-radius:8px;background:var(--fondo);color:var(--texto);font:16px ui-monospace,monospace}
