@@ -174,10 +174,13 @@ fn medida(v: Result<JsValue, JsValue>) -> f64 { v.ok().and_then(|v| v.as_f64()).
 
 fn ancho_ventana() -> f64 { medida(window().inner_width()) }
 
+fn alto_visible() -> f64 { medida(window().inner_height()) }
+
 /// Prepara un lienzo del tamaño de la pantalla
 fn hoja(lienzo: Element) -> Hoja {
     let canvas: HtmlCanvasElement = lienzo.unchecked_into();
-    let (w, alto) = (ancho_ventana(), medida(window().inner_height()));
+    // el alto sale del CSS (100lvh): no cambia cuando el celular esconde la barra del navegador
+    let (w, alto) = (ancho_ventana(), canvas.client_height().max(1) as f64);
     let escala = window().device_pixel_ratio().clamp(1.0, 2.0);
     canvas.set_width((w * escala) as u32);
     canvas.set_height((alto * escala) as u32);
@@ -238,11 +241,13 @@ pub(crate) fn iniciar(h: Rc<Historia>) {
     let Hoja { canvas, c, w, alto, escala } = hoja(lienzo);
 
     // en pantallas grandes crecen el corazón y sus letras
-    let pie = if alto < 480.0 { 72.0 } else { 175.0 }; // espacio de la frase y el botón
-    let r = (w * 0.86 / 2.3).min(alto * 0.58 / 2.1).min((alto / 2.0 - pie) / 1.06);
+    let visible = alto_visible();
+    let pie = if visible < 480.0 { 72.0 } else { 175.0 }; // espacio de la frase y el botón
+    let r = (w * 0.86 / 2.3).min(visible * 0.58 / 2.1).min((visible / 2.0 - pie) / 1.06);
     let letra = (r / 14.0).clamp(11.5, 19.0);
     c.set_font(&fuente(letra));
-    let (cx, cy) = (w / 2.0, alto / 2.0 - 0.10 * r); // con palabras se ve de -0.87r a 1.07r
+    let centro = move || alto_visible() / 2.0 - 0.10 * r;
+    let (cx, mut cy) = (w / 2.0, centro()); // con palabras se ve de -0.87r a 1.07r
     let mut palabras = acomodar(&c, r, letra, false, escala); // capa de atrás primero
     palabras.extend(acomodar(&c, r, letra, true, escala));
     // lluvia de fondo: columna, altura, velocidad, transparencia
@@ -287,6 +292,8 @@ pub(crate) fn iniciar(h: Rc<Historia>) {
             let x = (gx + vuelta * 0.618).fract() * w;
             pinta(p, x, total % (alto + 80.0) - 40.0, 0.85, a * (t / 1.5).min(1.0));
         }
+
+        cy += (centro() - cy) * 0.12; // sigue centrado si aparece o se esconde la barra
 
         // giro suave en 3D y latido cuando ya está completo
         let listo = ((t - FORMADO) / 1.5).clamp(0.0, 1.0);

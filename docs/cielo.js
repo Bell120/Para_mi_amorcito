@@ -59,9 +59,12 @@ function constelaciones(w, h, t) {
 }
 
 let enJuego = false; // en el minijuego no hay peces
+let roja = false, dibujando = true;
+const tema = document.querySelector("meta[name=theme-color]");
 
 function cuadro(t) {
-  const w = innerWidth, h = innerHeight, d2 = Math.min(devicePixelRatio || 1, 2);
+  if (roja) { dibujando = false; return; } // el corazón y la carta tienen su propio fondo
+  const w = innerWidth, h = lienzo.clientHeight, d2 = Math.min(devicePixelRatio || 1, 2);
   if (lienzo.width !== Math.round(w * d2) || lienzo.height !== Math.round(h * d2)) { lienzo.width = Math.round(w * d2); lienzo.height = Math.round(h * d2); }
   c.setTransform(d2, 0, 0, d2, 0, 0);
   c.clearRect(0, 0, w, h);
@@ -94,6 +97,8 @@ const vigia = new IntersectionObserver(entradas => {
 new MutationObserver(() => {
   document.querySelectorAll(".tarjeta:not(.visto)").forEach(t => vigia.observe(t));
   enJuego = !!document.querySelector(".juego");
-  if (quieto) requestAnimationFrame(cuadro);
+  roja = !!document.querySelector(".lluvia, .carta");
+  tema.content = roja ? "#000000" : "#0a1128";
+  if (quieto || (!roja && !dibujando)) { dibujando = true; requestAnimationFrame(cuadro); }
 })
   .observe(document.getElementById("app"), { childList: true, subtree: true });

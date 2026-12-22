@@ -1,5 +1,5 @@
 // Pide la contraseña, descifra datos.bin en el celular y arranca la página.
-import init from "./pkg/aniversario.js";
+import init from "./pkg/aniversario.js?v=2";
 const app = document.getElementById("app");
 
 async function abrir(clave) {
@@ -37,6 +37,14 @@ async function sonar({ cancion, llave }) {
   musica.addEventListener("pause", pintar);
   pintar();
   document.body.append(b2);
+  // se esconde al bajar para no tapar el texto y regresa al subir
+  let antes = 0;
+  addEventListener("scroll", () => {
+    const y = Math.max(scrollY, 0);
+    if (Math.abs(y - antes) < 6) return;
+    b2.classList.toggle("oculta", y > antes && y > 40);
+    antes = y;
+  }, { passive: true });
   await musica.play().catch(() => {}); // si el navegador no deja, queda el botón
 }
 
@@ -98,7 +106,7 @@ forma.addEventListener("submit", async e => {
     const datos = await abrir(forma.querySelector("input").value.trim());
     entregar(datos);
     sonar(datos).catch(() => {});
-    await init();
+    await init({ module_or_path: new URL("./pkg/aniversario_bg.wasm?v=2", import.meta.url) });
   } catch (err) {
     aviso.textContent = err.name === "OperationError" ? "Contraseña incorrecta. Inténtalo otra vez." : "No se pudo cargar. Inténtalo de nuevo.";
     boton.disabled = false;

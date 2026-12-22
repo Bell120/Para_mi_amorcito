@@ -175,3 +175,12 @@ main:has(.carta) .boton{position:relative;margin-top:30px}
 main:has(.carta) .corazon{z-index:2}
 @keyframes enciende{from{opacity:0;filter:blur(6px);text-shadow:0 0 30px #ff2442}40%{color:#ff4a5f}}
 @keyframes latir{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(1.02)}32%{transform:scale(1.08)}}
+
+/* celular: al esconderse la barra del navegador la pantalla crece; los fondos miden siempre lo máximo */
+#cielo,.fondo,.lluvia canvas{height:100vh;height:100lvh}
+html:has(.lluvia),html:has(.carta){background:#000}
+body:has(.lluvia),body:has(.carta){background:none}
+body:has(.lluvia) #cielo,body:has(.carta) #cielo{display:none}
+html:has(.lluvia){overflow:hidden;overscroll-behavior:none}
+.musica{transition:opacity .3s,transform .3s}
+.musica.oculta{opacity:0;transform:translateY(-70px);pointer-events:none}
