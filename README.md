@@ -4,6 +4,7 @@
 
 - Textos: `privado/recuerdos.ron`
 - Fotos: `privado/fotos/`
+- Canción: `privado/cancion.mp3` (también .m4a u .ogg)
 - La página se publica desde la carpeta `docs/`
 
 `privado/` no se sube a GitHub. Después de cambiar textos o fotos hay que volver a cifrar:

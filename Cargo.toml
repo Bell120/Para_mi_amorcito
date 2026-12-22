@@ -12,7 +12,7 @@ wasm-bindgen-futures = "0.4"
 serde = { version = "1", features = ["derive"] }
 ron = "0.8"
 js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window","Document","Element","HtmlElement","Node","HtmlImageElement","HtmlCanvasElement","CanvasRenderingContext2d","Response","Location","Event","EventTarget"] }
+web-sys = { version = "0.3", features = ["Window","Document","Element","HtmlElement","Node","HtmlImageElement","HtmlCanvasElement","CanvasRenderingContext2d","TextMetrics","Response","Location","Event","EventTarget"] }
 
 [profile.release]
 opt-level = "s"

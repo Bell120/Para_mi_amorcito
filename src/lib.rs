@@ -1,3 +1,4 @@
+mod corazon;
 mod juego;
 
 use serde::Deserialize;
@@ -13,8 +14,12 @@ struct Historia {
     yo: String,
     warnings: Vec<String>,
     meses: Vec<Mes>,
+    #[serde(default = "frase_final")]
+    frase_final: String,
     carta: Vec<String>,
 }
+
+fn frase_final() -> String { "En cualquier idioma, siempre eres tú.".into() }
 
 #[derive(Deserialize, Clone)]
 pub struct Mes {
@@ -73,10 +78,12 @@ pub fn main() {
         match cargar().await {
             Ok(h) => {
                 let h = Rc::new(h);
-                // ?acto=2 o ?acto=3 sirven para revisar sin ver todo desde el inicio
+                // ?acto=2 a ?acto=5 sirven para revisar sin ver todo desde el inicio
                 match window().location().search().unwrap_or_default().as_str() {
                     "?acto=2" => juego::iniciar(h),
                     "?acto=3" => linea(h),
+                    "?acto=4" => corazon::iniciar(h),
+                    "?acto=5" => carta(h),
                     _ => compilar(h),
                 }
             }
@@ -108,7 +115,7 @@ fn compilar(h: Rc<Historia>) {
         });
     }
     despues(700 + 700 * n, move || {
-        let b = crear(&app, "button", "boton", "▶ ejecutar");
+        let b = crear(&app, "button", "boton", "▶ Ejecutar");
         al_tocar(&b, "click", move || juego::iniciar(h.clone()));
         b.scroll_into_view_with_bool(false);
     });
@@ -119,9 +126,17 @@ fn dias_juntos() -> i64 {
     ((js_sys::Date::now() - inicio.get_time()) / 86_400_000.0).floor() as i64
 }
 
-/// Acto 3: la línea del tiempo y la carta
+fn dibujo(padre: &Element) {
+    let d = crear(padre, "img", "dibujo", "");
+    d.set_attribute("src", "dibujo.svg").unwrap();
+    d.set_attribute("alt", "un principito y su rosa en un planeta").unwrap();
+}
+
+/// Acto 3: la línea del tiempo
 fn linea(h: Rc<Historia>) {
     let app = pantalla();
+    dibujo(&app);
+    corazon::precargar(&app);
     crear(&app, "h1", "", &format!("impl Amor for ({}, {})", h.el, h.yo));
     crear(&app, "p", "comentario", &format!("// {} días juntos desde el 22/06/2026", dias_juntos()));
     for (i, m) in h.meses.iter().enumerate() {
@@ -139,10 +154,18 @@ fn linea(h: Rc<Historia>) {
         crear(&c, "p", "", &m.texto);
         crear(&c, "div", "codigo", "};");
     }
+    let b = crear(&app, "button", "boton", "▶ Ejecutar te_amo()");
+    al_tocar(&b, "click", move || corazon::iniciar(h.clone()));
+}
+
+/// Acto 5: la última carta
+fn carta(h: Rc<Historia>) {
+    let app = pantalla();
     let carta = crear(&app, "section", "tarjeta carta", "");
     crear(&carta, "div", "codigo", "fn carta() -> String {");
-    for p in &h.carta {
-        crear(&carta, "p", "", p);
+    for (i, p) in h.carta.iter().enumerate() {
+        let p = crear(&carta, "p", "parrafo", p);
+        p.set_attribute("style", &format!("animation-delay:{}ms", 900 + i * 1100)).unwrap();
     }
     crear(&carta, "p", "firma", &format!("— {} 💙", h.yo));
     crear(&carta, "div", "codigo", "}");
@@ -152,7 +175,7 @@ fn linea(h: Rc<Historia>) {
     al_tocar(&fin, "click", move || {
         veces.set(veces.get() + 1);
         for k in 0..14u32 {
-            let s = crear(&zona, "span", "corazon", ["💙", "💚", "🩵", "🦀"][(k % 4) as usize]);
+            let s = crear(&zona, "span", "corazon", ["⭐", "🦊", "🌹", "💙"][(k % 4) as usize]);
             let x = (k * 37 + veces.get() * 13) % 95;
             s.set_attribute("style", &format!("left:{x}vw;animation-delay:{}ms", k * 90)).unwrap();
             despues(3800, move || s.remove());
