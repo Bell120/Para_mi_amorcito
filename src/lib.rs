@@ -60,9 +60,13 @@ pub fn despues(ms: i32, f: impl FnOnce() + 'static) {
 fn pantalla() -> Element {
     let app = document().get_element_by_id("app").unwrap();
     app.set_inner_html("");
-    window().scroll_to_with_x_and_y(0.0, 0.0);
+    document().document_element().unwrap().set_class_name("");
+    document().body().unwrap().set_scroll_top(0); // la página se desplaza dentro de body
     app
 }
+
+/// Fondo negro para el corazón y la carta
+fn noche_roja() { document().document_element().unwrap().set_class_name("roja"); }
 
 async fn cargar() -> Result<Historia, String> {
     let r = JsFuture::from(window().fetch_with_str("recuerdos.ron"))
@@ -164,6 +168,7 @@ fn linea(h: Rc<Historia>) {
 /// Acto 5: la última carta
 fn carta(h: Rc<Historia>) {
     let app = pantalla();
+    noche_roja();
     corazon::fondo(&app);
     let carta = crear(&app, "section", "carta", "");
     let late = crear(&carta, "div", "late", "");
@@ -176,7 +181,7 @@ fn carta(h: Rc<Historia>) {
         let p = crear(&carta, "p", "", "");
         for palabra in parrafo.split_whitespace() {
             let s = crear(&p, "span", "", palabra);
-            s.set_attribute("style", &format!("animation-delay:{espera}ms")).unwrap();
+            despues(espera as i32, move || s.set_class_name("si"));
             p.append_with_str_1(" ").unwrap();
             espera += paso;
         }
@@ -184,7 +189,7 @@ fn carta(h: Rc<Historia>) {
     }
     for (clase, texto) in std::iter::once(("grande", &h.te_amo)).chain(h.firma.iter().map(|f| ("firma", f))) {
         let p = crear(&carta, "p", clase, texto);
-        p.set_attribute("style", &format!("animation-delay:{espera}ms")).unwrap();
+        despues(espera as i32, move || p.set_class_name(&format!("{clase} si")));
         espera += 900;
     }
     let fin = crear(&app, "button", "boton rojo", "loop { amarte(); }");

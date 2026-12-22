@@ -1,5 +1,5 @@
 // Pide la contraseña, descifra datos.bin en el celular y arranca la página.
-import init from "./pkg/aniversario.js?v=2";
+import init from "./pkg/aniversario.js?v=3";
 const app = document.getElementById("app");
 
 async function abrir(clave) {
@@ -39,8 +39,8 @@ async function sonar({ cancion, llave }) {
   document.body.append(b2);
   // se esconde al bajar para no tapar el texto y regresa al subir
   let antes = 0;
-  addEventListener("scroll", () => {
-    const y = Math.max(scrollY, 0);
+  document.body.addEventListener("scroll", () => {
+    const y = Math.max(document.body.scrollTop, 0);
     if (Math.abs(y - antes) < 6) return;
     b2.classList.toggle("oculta", y > antes && y > 40);
     antes = y;
@@ -68,6 +68,7 @@ app.innerHTML = `<form class="terminal candado">
   </div>
   <button class="boton">Despegar 🚀</button>
   <div class="error" role="alert"></div>
+  <small class="version">v3</small>
 </form>`;
 const campo = app.querySelector("#clave"), ojo = app.querySelector(".ojo");
 
@@ -106,7 +107,7 @@ forma.addEventListener("submit", async e => {
     const datos = await abrir(forma.querySelector("input").value.trim());
     entregar(datos);
     sonar(datos).catch(() => {});
-    await init({ module_or_path: new URL("./pkg/aniversario_bg.wasm?v=2", import.meta.url) });
+    await init({ module_or_path: new URL("./pkg/aniversario_bg.wasm?v=3", import.meta.url) });
   } catch (err) {
     aviso.textContent = err.name === "OperationError" ? "Contraseña incorrecta. Inténtalo otra vez." : "No se pudo cargar. Inténtalo de nuevo.";
     boton.disabled = false;

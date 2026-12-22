@@ -62,8 +62,12 @@ let enJuego = false; // en el minijuego no hay peces
 let roja = false, dibujando = true;
 const tema = document.querySelector("meta[name=theme-color]");
 
+let ultimo = 0;
 function cuadro(t) {
   if (roja) { dibujando = false; return; } // el corazón y la carta tienen su propio fondo
+  // en celular basta la mitad de los cuadros: gasta menos batería y deja libre el teléfono
+  if (!quieto && innerWidth <= 800 && t - ultimo < 28) { requestAnimationFrame(cuadro); return; }
+  ultimo = t;
   const w = innerWidth, h = lienzo.clientHeight, d2 = Math.min(devicePixelRatio || 1, 2);
   if (lienzo.width !== Math.round(w * d2) || lienzo.height !== Math.round(h * d2)) { lienzo.width = Math.round(w * d2); lienzo.height = Math.round(h * d2); }
   c.setTransform(d2, 0, 0, d2, 0, 0);
@@ -97,7 +101,7 @@ const vigia = new IntersectionObserver(entradas => {
 new MutationObserver(() => {
   document.querySelectorAll(".tarjeta:not(.visto)").forEach(t => vigia.observe(t));
   enJuego = !!document.querySelector(".juego");
-  roja = !!document.querySelector(".lluvia, .carta");
+  roja = document.documentElement.classList.contains("roja");
   tema.content = roja ? "#000000" : "#0a1128";
   if (quieto || (!roja && !dibujando)) { dibujando = true; requestAnimationFrame(cuadro); }
 })
