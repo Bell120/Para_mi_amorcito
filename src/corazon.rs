@@ -168,20 +168,74 @@ fn acomodar(medir: &Ctx, r: f64, letra: f64, frente: bool, escala: f64) -> Vec<P
     palabras
 }
 
+struct Hoja { canvas: HtmlCanvasElement, c: Ctx, w: f64, alto: f64, escala: f64 }
+
+fn medida(v: Result<JsValue, JsValue>) -> f64 { v.ok().and_then(|v| v.as_f64()).unwrap_or(360.0) }
+
+fn ancho_ventana() -> f64 { medida(window().inner_width()) }
+
+/// Prepara un lienzo del tamaño de la pantalla
+fn hoja(lienzo: Element) -> Hoja {
+    let canvas: HtmlCanvasElement = lienzo.unchecked_into();
+    let (w, alto) = (ancho_ventana(), medida(window().inner_height()));
+    let escala = window().device_pixel_ratio().clamp(1.0, 2.0);
+    canvas.set_width((w * escala) as u32);
+    canvas.set_height((alto * escala) as u32);
+    let c: Ctx = canvas.get_context("2d").unwrap().unwrap().unchecked_into();
+    c.scale(escala, escala).unwrap();
+    Hoja { canvas, c, w, alto, escala }
+}
+
+/// Contorno del corazón como trazo SVG, para el corazón que late en la carta
+pub(crate) fn trazo() -> String {
+    let puntos: Vec<String> = contorno().iter().map(|(x, y)| format!("{:.1} {:.1}", x * 40.0, y * 40.0)).collect();
+    format!("M{}Z", puntos.join("L"))
+}
+
+/// Fondo de la carta: la misma lluvia de "te amo", más tenue y lenta
+pub(crate) fn fondo(padre: &Element) {
+    let lienzo = crear(padre, "canvas", "fondo", "");
+    lienzo.set_attribute("aria-hidden", "true").unwrap();
+    let Hoja { canvas, c, w, alto, escala } = hoja(lienzo);
+    let letra = (w / 70.0).clamp(12.0, 16.0);
+    c.set_font(&fuente(letra));
+    let visibles: Vec<&str> = IDIOMAS.iter().copied().filter(|t| se_ve(t)).collect();
+    let gotas: Vec<(HtmlCanvasElement, f64, [f64; 4])> = (0..(w / 14.0).clamp(26.0, 70.0) as usize)
+        .map(|_| {
+            let texto = visibles[(azar() * visibles.len() as f64) as usize];
+            let ancho = c.measure_text(texto).unwrap().width();
+            let color = ["#ff4a3d", "#ff2442", "#ff4672"][(azar() * 3.0) as usize];
+            (brillante(texto, ancho, letra, color, escala), ancho, [azar(), azar(), 25.0 + azar() * 60.0, 0.10 + azar() * 0.22])
+        })
+        .collect();
+    let cuadro: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::default();
+    let otro = cuadro.clone();
+    *cuadro.borrow_mut() = Some(Closure::new(move |ahora: f64| {
+        if !canvas.is_connected() { return; }
+        let t = ahora / 1000.0;
+        c.set_global_alpha(1.0);
+        c.set_fill_style_str("#000");
+        c.fill_rect(0.0, 0.0, w, alto);
+        for (dibujo, ancho, [gx, gy, v, alfa]) in &gotas {
+            let total = gy * alto + v * t;
+            let vuelta = (total / (alto + 80.0)).floor();
+            let (aw, ah) = (ancho + ORILLA * 2.0, letra * ALTO + ORILLA * 2.0);
+            c.set_global_alpha(*alfa);
+            c.draw_image_with_html_canvas_element_and_dw_and_dh(
+                dibujo, (gx + vuelta * 0.618).fract() * w - aw / 2.0, total % (alto + 80.0) - 50.0, aw, ah).unwrap();
+        }
+        window().request_animation_frame(otro.borrow().as_ref().unwrap().as_ref().unchecked_ref()).unwrap();
+    }));
+    window().request_animation_frame(cuadro.borrow().as_ref().unwrap().as_ref().unchecked_ref()).unwrap();
+}
+
 pub(crate) fn iniciar(h: Rc<Historia>) {
     let app = pantalla();
     let escena = crear(&app, "section", "lluvia", "");
     let lienzo = crear(&escena, "canvas", "", "");
     lienzo.set_attribute("role", "img").unwrap();
     lienzo.set_attribute("aria-label", "un corazón hecho con te amo en muchos idiomas").unwrap();
-    let canvas: HtmlCanvasElement = lienzo.unchecked_into();
-    let medida = |v: Result<JsValue, JsValue>| v.ok().and_then(|v| v.as_f64()).unwrap_or(360.0);
-    let (w, alto) = (medida(window().inner_width()), medida(window().inner_height()));
-    let escala = window().device_pixel_ratio().clamp(1.0, 2.0);
-    canvas.set_width((w * escala) as u32);
-    canvas.set_height((alto * escala) as u32);
-    let c: Ctx = canvas.get_context("2d").unwrap().unwrap().unchecked_into();
-    c.scale(escala, escala).unwrap();
+    let Hoja { canvas, c, w, alto, escala } = hoja(lienzo);
 
     // en pantallas grandes crecen el corazón y sus letras
     let pie = if alto < 480.0 { 72.0 } else { 175.0 }; // espacio de la frase y el botón
@@ -212,7 +266,7 @@ pub(crate) fn iniciar(h: Rc<Historia>) {
     *cuadro.borrow_mut() = Some(Closure::new(move |ahora: f64| {
         if !canvas.is_connected() { return; }
         // si giran el celular, se vuelve a formar con el tamaño nuevo
-        if (medida(window().inner_width()) - w).abs() > 2.0 { return iniciar(otra_vez.clone()); }
+        if (ancho_ventana() - w).abs() > 2.0 { return iniciar(otra_vez.clone()); }
         let t = (ahora - *inicio.get_or_insert(ahora)) / 1000.0;
         c.set_global_composite_operation("source-over").unwrap();
         c.set_global_alpha(1.0);

@@ -16,6 +16,7 @@ async function abrir(clave) {
 // arranca en silencio al tocar "despegar" y la canción entra en cuanto se descifra.
 const musica = new Audio();
 musica.loop = true;
+musica.volume = 0.6; // de fondo
 const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 async function sonar({ cancion, llave }) {

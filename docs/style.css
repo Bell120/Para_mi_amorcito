@@ -45,7 +45,6 @@ h2{font-size:19px;margin:4px 0 0;background:var(--degradado);-webkit-background-
 .tarjeta::before{content:"";position:absolute;left:-17px;top:0;bottom:-36px;width:2px;background:linear-gradient(var(--menta),var(--cian),var(--azul));transform:scaleY(0);transform-origin:top;transition:transform 1.2s ease .3s}
 .tarjeta.visto::before{transform:scaleY(1)}
 .tarjeta::after{content:"✦";position:absolute;left:-25px;top:18px;color:var(--cian);text-shadow:0 0 12px var(--cian);animation:late 2s ease-in-out infinite}
-.tarjeta.carta::before{display:none}
 .marco{position:relative;aspect-ratio:4/5;display:grid;place-items:center;color:var(--suave);border-radius:18px;overflow:hidden}
 .marco:has(img){aspect-ratio:auto;display:block;padding:4px;background:var(--degradado);background-size:300% 100%;animation:fluye 6s linear infinite}
 .marco:has(img) span{display:none}
@@ -68,9 +67,6 @@ h2{font-size:19px;margin:4px 0 0;background:var(--degradado);-webkit-background-
 main:has(.terminal){min-height:100vh;min-height:100dvh;padding-block:24px;display:grid;align-content:center}
 main:has(.carta){min-height:100vh;min-height:100dvh;padding-block:70px;display:grid;align-content:center}
 .tarjeta:has(+ .boton)::before{bottom:0}
-.carta{margin:0}
-.carta::before,.carta::after{display:none}
-.parrafo{animation:entra 1.2s ease both}
 
 /* lluvia de te amo */
 .lluvia{position:fixed;inset:0;background:#000;z-index:5}
@@ -162,3 +158,20 @@ main:has(.juego){min-height:100vh;min-height:100dvh;padding-block:16px;display:g
 @keyframes trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes nace{from{transform:scale(0) rotate(-90deg)}}
 @media (max-height:480px){.titulo,.instruccion{display:none}.marcador{width:min(100%,250px);margin-top:0}}
+
+/* última carta: misma noche roja del corazón */
+.fondo{position:fixed;inset:0;width:100%;height:100%;background:#000}
+.carta{position:relative;padding:10px clamp(4px,2vw,20px) 0;background:radial-gradient(closest-side,#000d,#000a 60%,transparent);color:#ffe4e6;font-size:clamp(20px,.9vw + 16.5px,27px);line-height:1.75}
+.carta p{margin:0 0 1.1em;text-wrap:pretty;text-shadow:0 0 10px #ff2442cc,0 0 28px #ff244280}
+.carta p span{animation:enciende 1.1s ease both}
+.carta .late+p{font-size:1.3em;font-weight:600;color:#ff8fa0}
+.carta .grande{margin:1.2em 0;text-align:center;font-size:clamp(30px,4vw,46px);line-height:1.25;font-weight:700;color:#ff4a5f;text-shadow:0 0 14px #ff2442,0 0 44px #ff2442;animation:enciende 1.6s ease both}
+.carta .firma{margin:0;text-align:right;color:#ffb3be;animation:enciende 1.4s ease both}
+.carta .firma:last-child{font-size:1.25em;font-weight:600;color:#ff6b81}
+.late{width:clamp(92px,14vw,130px);margin:0 auto 22px;animation:latir 1.5s ease-in-out 2.4s infinite}
+.late svg{display:block;width:100%;overflow:visible}
+.late path{fill:#ff24421f;stroke:#ff3350;stroke-width:2.4;stroke-linejoin:round;stroke-dasharray:1;filter:drop-shadow(0 0 7px #ff2442) drop-shadow(0 0 18px #ff2442);animation:trazo 2.2s ease both}
+main:has(.carta) .boton{position:relative;margin-top:30px}
+main:has(.carta) .corazon{z-index:2}
+@keyframes enciende{from{opacity:0;filter:blur(6px);text-shadow:0 0 30px #ff2442}40%{color:#ff4a5f}}
+@keyframes latir{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(1.02)}32%{transform:scale(1.08)}}

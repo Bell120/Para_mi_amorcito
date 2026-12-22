@@ -17,6 +17,9 @@ struct Historia {
     #[serde(default = "frase_final")]
     frase_final: String,
     carta: Vec<String>,
+    /// Línea grande al final de la carta
+    te_amo: String,
+    firma: Vec<String>,
 }
 
 fn frase_final() -> String { "En cualquier idioma, siempre eres tú.".into() }
@@ -161,21 +164,37 @@ fn linea(h: Rc<Historia>) {
 /// Acto 5: la última carta
 fn carta(h: Rc<Historia>) {
     let app = pantalla();
-    let carta = crear(&app, "section", "tarjeta carta", "");
-    crear(&carta, "div", "codigo", "fn carta() -> String {");
-    for (i, p) in h.carta.iter().enumerate() {
-        let p = crear(&carta, "p", "parrafo", p);
-        p.set_attribute("style", &format!("animation-delay:{}ms", 900 + i * 1100)).unwrap();
+    corazon::fondo(&app);
+    let carta = crear(&app, "section", "carta", "");
+    let late = crear(&carta, "div", "late", "");
+    late.set_inner_html(&format!("<svg viewBox='-50 -40 100 94' aria-hidden='true'><path pathLength='1' d='{}'/></svg>", corazon::trazo()));
+    // cada palabra se enciende después de la anterior; si la carta es larga, van más rápido
+    let palabras: usize = h.carta.iter().map(|p| p.split_whitespace().count()).sum();
+    let paso = (16_000 / palabras.max(1)).min(130);
+    let mut espera = 1800;
+    for parrafo in &h.carta {
+        let p = crear(&carta, "p", "", "");
+        for palabra in parrafo.split_whitespace() {
+            let s = crear(&p, "span", "", palabra);
+            s.set_attribute("style", &format!("animation-delay:{espera}ms")).unwrap();
+            p.append_with_str_1(" ").unwrap();
+            espera += paso;
+        }
+        espera += 450;
     }
-    crear(&carta, "p", "firma", &format!("— {} 💙", h.yo));
-    crear(&carta, "div", "codigo", "}");
-    let fin = crear(&app, "button", "boton", "loop { amarte(); }");
+    for (clase, texto) in std::iter::once(("grande", &h.te_amo)).chain(h.firma.iter().map(|f| ("firma", f))) {
+        let p = crear(&carta, "p", clase, texto);
+        p.set_attribute("style", &format!("animation-delay:{espera}ms")).unwrap();
+        espera += 900;
+    }
+    let fin = crear(&app, "button", "boton rojo", "loop { amarte(); }");
+    fin.set_attribute("style", &format!("animation-delay:0s,{}ms", espera + 600)).unwrap();
     let zona = app.clone();
     let veces = Cell::new(0u32);
     al_tocar(&fin, "click", move || {
         veces.set(veces.get() + 1);
         for k in 0..14u32 {
-            let s = crear(&zona, "span", "corazon", ["⭐", "🦊", "🌹", "💙"][(k % 4) as usize]);
+            let s = crear(&zona, "span", "corazon", ["❤️", "🌹", "⭐", "🦊"][(k % 4) as usize]);
             let x = (k * 37 + veces.get() * 13) % 95;
             s.set_attribute("style", &format!("left:{x}vw;animation-delay:{}ms", k * 90)).unwrap();
             despues(3800, move || s.remove());
