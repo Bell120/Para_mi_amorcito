@@ -16,4 +16,4 @@ Si cambias el código en `src/`:
     cargo build --release --target wasm32-unknown-unknown
     wasm-bindgen --target web --no-typescript --out-dir docs/pkg target/wasm32-unknown-unknown/release/aniversario.wasm
 
-Al cambiar archivos de `docs/`, sube el número `?v=` en `docs/index.html` y `docs/candado.js` para que los celulares no usen la versión guardada.
+Al cambiar archivos de `docs/`, sube el número `?v=` en `docs/index.html` para que los celulares no usen la versión guardada.

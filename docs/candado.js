@@ -1,6 +1,40 @@
 // Pide la contraseña, descifra datos.bin en el celular y arranca la página.
-import init from "./pkg/aniversario.js?v=3";
 const app = document.getElementById("app");
+const VERSION = new URL(import.meta.url).searchParams.get("v"); // el número que tiene index.html
+
+// Todo se baja junto al abrir la página: si se publica algo nuevo mientras la pestaña
+// está abierta, no se mezclan archivos viejos con nuevos.
+const programa = import(`./pkg/aniversario.js?v=${VERSION}`);
+const wasm = fetch(new URL(`./pkg/aniversario_bg.wasm?v=${VERSION}`, import.meta.url));
+programa.catch(() => {});
+wasm.catch(() => {});
+
+// Vuelve a abrir la página saltándose lo guardado en el celular; una sola vez por versión
+function renovar(version) {
+  try {
+    if (sessionStorage.renovada === version) return false;
+    sessionStorage.renovada = version;
+  } catch { return false; }
+  const u = new URL(location.href);
+  u.searchParams.set("r", Date.now());
+  location.replace(u);
+  return true;
+}
+if (new URL(location.href).searchParams.has("r")) {
+  const u = new URL(location.href);
+  u.searchParams.delete("r");
+  history.replaceState(null, "", u);
+}
+async function buscarNueva() {
+  const campo = document.getElementById("clave");
+  if (!campo || campo.value) return;
+  const r = await fetch(`index.html?r=${Date.now()}`, { cache: "no-store" });
+  const nueva = r.ok && (await r.text()).match(/candado\.js\?v=(\d+)/)?.[1];
+  if (nueva && nueva !== VERSION && !campo.value) renovar(nueva);
+}
+
+// El teclado del celular a veces pone mayúscula, espacios o un guion parecido
+const limpiar = t => t.normalize("NFKC").toLowerCase().replace(/\s+/g, "").replace(/[-‐-―−]/g, "_");
 
 async function abrir(clave) {
   const r = await fetch("datos.bin", { cache: "no-cache" });
@@ -63,12 +97,12 @@ app.innerHTML = `<form class="terminal candado">
   <img class="dibujo" src="dibujo.svg" alt="un principito y su rosa en un planeta">
   <p>Escribe la contraseña para viajar a nuestro planeta.</p>
   <div class="campo">
-    <input type="password" id="clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="contraseña" placeholder="• • •" required>
+    <input type="password" id="clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="contraseña" placeholder="• • •" required>
     <button type="button" class="ojo" aria-label="mostrar contraseña" aria-pressed="false">👁️</button>
   </div>
   <button class="boton">Despegar 🚀</button>
   <div class="error" role="alert"></div>
-  <small class="version">v3</small>
+  <small class="version">v${VERSION}</small>
 </form>`;
 const campo = app.querySelector("#clave"), ojo = app.querySelector(".ojo");
 
@@ -104,15 +138,27 @@ forma.addEventListener("submit", async e => {
   musica.src = SILENCIO;
   musica.play().catch(() => {});
   try {
-    const datos = await abrir(forma.querySelector("input").value.trim());
+    const datos = await abrir(limpiar(campo.value));
+    const { default: init } = await programa;
+    const listo = await wasm;
+    if (!listo.ok) throw new Error("red");
     entregar(datos);
     sonar(datos).catch(() => {});
-    await init({ module_or_path: new URL("./pkg/aniversario_bg.wasm?v=3", import.meta.url) });
+    await init({ module_or_path: listo });
   } catch (err) {
-    aviso.textContent = err.name === "OperationError" ? "Contraseña incorrecta. Inténtalo otra vez." : "No se pudo cargar. Inténtalo de nuevo.";
+    const mala = err.name === "OperationError";
+    if (!mala && navigator.onLine && renovar("error" + VERSION)) return;
+    aviso.textContent = mala ? "Contraseña incorrecta. Toca el ojito para revisarla." : "No se pudo cargar. Revisa tu internet y vuelve a abrir la página.";
     boton.disabled = false;
     forma.classList.remove("mal");
     void forma.offsetWidth;
     forma.classList.add("mal");
   }
 });
+
+// con el teclado abierto, el botón queda a la vista
+addEventListener("resize", () => {
+  if (document.activeElement === campo) boton.scrollIntoView({ block: "nearest" });
+});
+buscarNueva().catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) buscarNueva().catch(() => {}); });
